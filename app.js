@@ -124,7 +124,7 @@ async function decidir(aprovar) {
 async function mostrarConta() {
   const lista = $("lista-acessos");
   lista.textContent = "";
-  const { data, error } = await sb.auth.oauth.getUserGrants();
+  const { data, error } = await sb.auth.oauth.listGrants();
   const concessoes = error ? [] : (data ?? []);
   if (!concessoes.length) {
     const li = document.createElement("li");
