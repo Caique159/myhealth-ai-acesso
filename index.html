@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://jljiyxqwmflkizaytpyl.supabase.co; form-action 'none'; base-uri 'none'">
+  <title>MyHealth AI — Acesso</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="cartao" id="app" aria-live="polite">
+    <h1>MyHealth AI</h1>
+    <p class="sub">Acesso privado</p>
+
+    <section id="tela-carregando"><p>Carregando…</p></section>
+
+    <section id="tela-login" hidden>
+      <form id="form-login" autocomplete="on">
+        <label>E-mail <input id="email" type="email" autocomplete="username" required></label>
+        <label>Senha <input id="senha" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="tela-mfa-cadastro" hidden>
+      <h2>Ative a verificação em duas etapas</h2>
+      <ol>
+        <li>Abra o aplicativo autenticador (Google Authenticator, Microsoft Authenticator…).</li>
+        <li>Escaneie o QR code abaixo.</li>
+        <li>Digite o código de 6 dígitos que aparecer.</li>
+      </ol>
+      <img id="mfa-qr" alt="QR code para o autenticador" width="200" height="200">
+      <details><summary>Não consigo escanear</summary><p>Chave: <code id="mfa-segredo"></code></p></details>
+      <form id="form-mfa-cadastro">
+        <label>Código <input id="mfa-codigo-cadastro" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button type="submit">Confirmar</button>
+      </form>
+    </section>
+
+    <section id="tela-mfa" hidden>
+      <h2>Verificação em duas etapas</h2>
+      <form id="form-mfa">
+        <label>Código do autenticador <input id="mfa-codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button type="submit">Verificar</button>
+      </form>
+    </section>
+
+    <section id="tela-consentimento" hidden>
+      <h2>Autorizar acesso</h2>
+      <p><strong id="cliente-nome"></strong> quer acessar o MyHealth AI em seu nome.</p>
+      <p id="aviso-cliente" class="alerta" hidden>Atenção: este não é o cliente esperado (Claude). Na dúvida, recuse.</p>
+      <p class="pequeno">O acesso fica limitado às ferramentas e categorias que você autorizou no MyHealth AI,
+        pode ser revogado a qualquer momento e é registrado na auditoria.</p>
+      <div class="botoes">
+        <button id="btn-recusar" class="secundario" type="button">Recusar</button>
+        <button id="btn-autorizar" type="button">Autorizar</button>
+      </div>
+    </section>
+
+    <section id="tela-conta" hidden>
+      <p class="ok">✓ Conectado com verificação em duas etapas.</p>
+      <h2>Aplicativos com acesso</h2>
+      <ul id="lista-acessos"></ul>
+      <button id="btn-sair" class="secundario" type="button">Sair</button>
+    </section>
+
+    <p id="mensagem" class="mensagem" role="alert" hidden></p>
+  </main>
+  <script src="vendor/supabase-js-2.120.0.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
