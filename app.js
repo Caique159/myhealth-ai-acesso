@@ -85,7 +85,7 @@ async function fluxo() {
   }
 
   if (autorizacaoId) return mostrarConsentimento();
-  return mostrarConta();
+  return mostrarConta(nivel.currentLevel === "aal2");
 }
 
 async function iniciarCadastroMfa() {
@@ -129,7 +129,12 @@ async function decidir(aprovar) {
   redirecionarSeguro(r.data.redirect_url);
 }
 
-async function mostrarConta() {
+async function mostrarConta(comMfa) {
+  // Estado REAL da sessão (nunca texto fixo): só diz "duas etapas" se a sessão for aal2.
+  $("estado-mfa").className = comMfa ? "ok" : "alerta";
+  $("estado-mfa").textContent = comMfa
+    ? "✓ Conectado com verificação em duas etapas."
+    : "Conectado só com e-mail e senha (sem verificação em duas etapas).";
   const lista = $("lista-acessos");
   lista.textContent = "";
   const { data, error } = await sb.auth.oauth.listGrants();
@@ -150,7 +155,7 @@ async function mostrarConta() {
       if (!confirm(`Revogar o acesso de ${li.firstChild.textContent}?`)) return;
       const { error: e } = await sb.auth.oauth.revokeGrant({ clientId: c.client?.id || c.client_id });
       if (e) return mensagem(erroAmigavel(e));
-      await mostrarConta();
+      await fluxo();
     });
     li.append(" ", b);
     lista.append(li);
