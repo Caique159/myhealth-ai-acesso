@@ -49,7 +49,15 @@ function erroAmigavel(e) {
   if (/invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/invalid totp|invalid code|expired/i.test(m)) return "Código inválido ou expirado. Tente o próximo código.";
   if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos.";
-  return "Não foi possível concluir. Tente novamente.";
+  if (/email not confirmed/i.test(m)) return "Conta ainda não confirmada no Supabase (marque Auto Confirm User).";
+  return `Não foi possível concluir. Tente novamente. ${codigoTecnico(e)}`;
+}
+// Código curto para diagnóstico (ex.: invalid_credentials, TypeError). Nunca inclui a mensagem completa,
+// e-mail, token ou dado do usuário: só [a-zA-Z0-9_] e no máximo 40 caracteres (PAG-11).
+function codigoTecnico(e) {
+  const bruto = String(e?.code || e?.name || "desconhecido");
+  const status = Number.isInteger(e?.status) ? ` ${e.status}` : "";
+  return `(código: ${bruto.replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "desconhecido"}${status})`;
 }
 function redirecionarSeguro(url) {
   const destino = new URL(url);
