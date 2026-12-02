@@ -35,7 +35,7 @@
       <img id="mfa-qr" alt="QR code para o autenticador" width="200" height="200">
       <details><summary>Não consigo escanear</summary><p>Chave: <code id="mfa-segredo"></code></p></details>
       <form id="form-mfa-cadastro">
-        <label>Código <input id="mfa-codigo-cadastro" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <label>Código <input id="mfa-codigo-cadastro" inputmode="numeric" maxlength="9" autocomplete="one-time-code" required></label>
         <button type="submit">Confirmar</button>
       </form>
     </section>
@@ -43,7 +43,7 @@
     <section id="tela-mfa" hidden>
       <h2>Verificação em duas etapas</h2>
       <form id="form-mfa">
-        <label>Código do autenticador <input id="mfa-codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <label>Código do autenticador <input id="mfa-codigo" inputmode="numeric" maxlength="9" autocomplete="one-time-code" required></label>
         <button type="submit">Verificar</button>
       </form>
     </section>
@@ -70,6 +70,6 @@
     <p id="mensagem" class="mensagem" role="alert" hidden></p>
   </main>
   <script src="vendor/supabase-js-2.120.0.js?v=41d8bb734a"></script>
-  <script src="app.js?v=f6608b4cdf"></script>
+  <script src="app.js?v=348adeb056"></script>
 </body>
 </html>

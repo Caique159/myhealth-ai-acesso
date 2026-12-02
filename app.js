@@ -17,12 +17,6 @@ const SUPABASE_CHAVE_PUBLICA =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impsaml5eHF3bWZsa2l6YXl0cHlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjMyMzQsImV4cCI6MjExMTc5OTIzNH0.vHk4vztr2ABH6BRkrLl8LXuUWXIwEFjnsrhqMZZG-XU"; // verificar_segredos: ignorar (chave pública anon)
 const NOMES_CLIENTES_ESPERADOS = ["Claude"];
 
-// TEMPORÁRIO — decisão do PO em 2026-12-02 (L-011): MFA dispensado para os testes iniciais, enquanto NÃO há
-// dados reais de saúde. Volta a ser OBRIGATÓRIO automaticamente a partir desta data (horário de Brasília).
-// O teste PAG-09 reprova se esta data for adiada para mais de 14 dias à frente.
-const MFA_DISPENSADO_ATE = "2026-12-16";
-const mfaObrigatorio = () => new Date() >= new Date(`${MFA_DISPENSADO_ATE}T00:00:00-03:00`);
-
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
   auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
@@ -39,6 +33,13 @@ function mostrar(tela) {
 function mensagem(texto) {
   $("mensagem").textContent = texto || "";
   $("mensagem").hidden = !texto;
+  if (texto) $("mensagem").scrollIntoView({ block: "nearest" }); // erro sempre visível (L-011)
+}
+// Aceita o código como o app mostra ("123 456"): mantém só os dígitos e exige exatamente 6.
+function normalizarCodigo(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "");
+  if (digitos.length !== 6) throw new Error("codigo_6_digitos");
+  return digitos;
 }
 function ocupado(form, sim) {
   for (const b of form.querySelectorAll("button")) b.disabled = sim;
@@ -49,6 +50,7 @@ function erroAmigavel(e) {
   if (/invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/invalid totp|invalid code|expired/i.test(m)) return "Código inválido ou expirado. Tente o próximo código.";
   if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos.";
+  if (m === "codigo_6_digitos") return "Digite os 6 números do código do autenticador.";
   if (/email not confirmed/i.test(m)) return "Conta ainda não confirmada no Supabase (marque Auto Confirm User).";
   return `Não foi possível concluir. Tente novamente. ${codigoTecnico(e)}`;
 }
@@ -73,7 +75,7 @@ async function fluxo() {
   const { data: nivel, error: erroNivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (erroNivel) throw erroNivel;
 
-  if (mfaObrigatorio() && nivel.currentLevel !== "aal2") {
+  if (nivel.currentLevel !== "aal2") {
     const { data: fatores, error } = await sb.auth.mfa.listFactors();
     if (error) throw error;
     const verificado = fatores.totp.find((f) => f.status === "verified");
@@ -121,7 +123,7 @@ async function mostrarConsentimento() {
 async function decidir(aprovar) {
   // Revalida o nível de segurança imediatamente antes de autorizar.
   const { data: nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aprovar && mfaObrigatorio() && nivel?.currentLevel !== "aal2") throw new Error("MFA obrigatório para autorizar");
+  if (aprovar && nivel?.currentLevel !== "aal2") throw new Error("MFA obrigatório para autorizar");
   const r = aprovar
     ? await sb.auth.oauth.approveAuthorization(autorizacaoId)
     : await sb.auth.oauth.denyAuthorization(autorizacaoId);
@@ -160,10 +162,6 @@ async function mostrarConta(comMfa) {
     li.append(" ", b);
     lista.append(li);
   }
-  if (!mfaObrigatorio()) {
-    const [a, m, d] = MFA_DISPENSADO_ATE.split("-");
-    mensagem(`Atenção: verificação em duas etapas desativada temporariamente (volta a ser obrigatória em ${d}/${m}/${a}).`);
-  }
   mostrar("tela-conta");
 }
 
@@ -188,8 +186,8 @@ aoEnviar("form-login", async () => {
   if (error) throw error;
   await fluxo();
 });
-aoEnviar("form-mfa-cadastro", () => verificarCodigo($("mfa-codigo-cadastro").value.trim()));
-aoEnviar("form-mfa", () => verificarCodigo($("mfa-codigo").value.trim()));
+aoEnviar("form-mfa-cadastro", () => verificarCodigo(normalizarCodigo($("mfa-codigo-cadastro").value)));
+aoEnviar("form-mfa", () => verificarCodigo(normalizarCodigo($("mfa-codigo").value)));
 
 $("btn-autorizar").addEventListener("click", () => decidir(true).catch((e) => mensagem(erroAmigavel(e))));
 $("btn-recusar").addEventListener("click", () => decidir(false).catch((e) => mensagem(erroAmigavel(e))));
