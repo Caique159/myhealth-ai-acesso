@@ -17,6 +17,12 @@ const SUPABASE_CHAVE_PUBLICA =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impsaml5eHF3bWZsa2l6YXl0cHlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjMyMzQsImV4cCI6MjExMTc5OTIzNH0.vHk4vztr2ABH6BRkrLl8LXuUWXIwEFjnsrhqMZZG-XU"; // verificar_segredos: ignorar (chave pública anon)
 const NOMES_CLIENTES_ESPERADOS = ["Claude"];
 
+// TEMPORÁRIO — decisão do PO em 2026-12-02 (L-011): MFA dispensado para os testes iniciais, enquanto NÃO há
+// dados reais de saúde. Volta a ser OBRIGATÓRIO automaticamente a partir desta data (horário de Brasília).
+// O teste PAG-09 reprova se esta data for adiada para mais de 14 dias à frente.
+const MFA_DISPENSADO_ATE = "2026-12-16";
+const mfaObrigatorio = () => new Date() >= new Date(`${MFA_DISPENSADO_ATE}T00:00:00-03:00`);
+
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
   auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
@@ -59,7 +65,7 @@ async function fluxo() {
   const { data: nivel, error: erroNivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (erroNivel) throw erroNivel;
 
-  if (nivel.currentLevel !== "aal2") {
+  if (mfaObrigatorio() && nivel.currentLevel !== "aal2") {
     const { data: fatores, error } = await sb.auth.mfa.listFactors();
     if (error) throw error;
     const verificado = fatores.totp.find((f) => f.status === "verified");
@@ -107,7 +113,7 @@ async function mostrarConsentimento() {
 async function decidir(aprovar) {
   // Revalida o nível de segurança imediatamente antes de autorizar.
   const { data: nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aprovar && nivel?.currentLevel !== "aal2") throw new Error("MFA obrigatório para autorizar");
+  if (aprovar && mfaObrigatorio() && nivel?.currentLevel !== "aal2") throw new Error("MFA obrigatório para autorizar");
   const r = aprovar
     ? await sb.auth.oauth.approveAuthorization(autorizacaoId)
     : await sb.auth.oauth.denyAuthorization(autorizacaoId);
@@ -140,6 +146,10 @@ async function mostrarConta() {
     });
     li.append(" ", b);
     lista.append(li);
+  }
+  if (!mfaObrigatorio()) {
+    const [a, m, d] = MFA_DISPENSADO_ATE.split("-");
+    mensagem(`Atenção: verificação em duas etapas desativada temporariamente (volta a ser obrigatória em ${d}/${m}/${a}).`);
   }
   mostrar("tela-conta");
 }
